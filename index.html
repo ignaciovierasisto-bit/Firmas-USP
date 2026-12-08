@@ -8,6 +8,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#F4F6FA,#0B1424);--card:light-dark(#fff,#13213A);--ink:light-dark(#0E2038,#E8EEF8);--mut:light-dark(#5B6B82,#9FB0C8);--line:light-dark(#D6DEE9,#2A3B57);--navy:#0E2038;--amb:#F5A524;--ok:#0F9D6B}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 header{background:var(--navy);color:#fff;border-bottom:4px solid var(--amb);padding-block:18px 16px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px)}
 header h1{font:800 26px/1.1 'Plus Jakarta Sans',sans-serif;margin:0;letter-spacing:-.02em}
@@ -39,6 +40,7 @@ ol{margin:0;padding-left:20px;color:var(--mut);font-size:14px}
 <header><h1>Firma de comprobante</h1><p>USP · Departamento de Operaciones. Revise el comprobante, firme abajo con el dedo y envíe la firma por WhatsApp.</p></header>
 <main>
   <div id="compBox"></div>
+  <div class="card" id="sinDatos" hidden style="border-color:#F5A524;background:#FFF8E8;color:#7A4B00;font-size:14px">Este enlace no trae los datos del comprobante. Pida a Operaciones que le reenvíe el enlace completo desde «Enviar a firmar».</div>
   <form class="card" id="f" autocomplete="off">
     <div class="row">
       <label>Comprobante<select id="tipo"><option value="a">Almuerzo</option><option value="gsem">Caja chica</option><option value="gfds">Caja chica fin de semana</option></select></label>
@@ -94,11 +96,11 @@ function pintaComp(){ const el = document.getElementById('compBox'); if(!D){ el.
   const firma = `<div><b>${fi ? `<img src="${fi}" alt="Firma">` : ''}${esc($('nom').value.trim() || D.o || D.no)}</b><span>${D.t === 'a' ? 'FIRMA OFICIAL' : 'FIRMA DEL COLABORADOR'}</span></div>`;
   el.innerHTML = D.t === 'a'
     ? `<div class="comp"><div class="ch"><img src="${LOGO}" alt="USP"><div><div class="c1">SERVICIOS ESPECIALIZADOS DE SEGURIDAD - USP</div><div class="c2">ALMUERZOS</div></div><div class="cn">Nº ${esc(D.n)}</div></div>
-      ${fila('FECHA:', fmt(D.f))}${fila('NOMBRE:', D.no)}${fila('PUESTO:', D.pu)}${fila('MONTO RD$:', money(D.m).replace('RD$ ', ''))}
+      ${fila('FECHA:', fmt(D.f))}${fila('NOMBRE:', D.no)}${fila('PUESTO:', D.pu)}${fila('MONTO RD$:', money(D.m).replace('RD$ ', ''))}${D.ds ? fila('DESCRIPCIÓN:', D.ds) : ''}
       <div class="cm">${(D.ti || []).map(x => `<span>${x[1] ? '☑' : '☐'} ${esc(x[0])}</span>`).join('')}</div>${fila('OBSERVACIÓN:', D.ob || 'N/A')}
       <div class="cf"><div><b>${esc(D.su)}</b><span>SUPERVISOR</span></div>${firma}</div></div>`
     : `<div class="comp"><div class="ch"><img src="${LOGO}" alt="USP"><div><div class="c1">SERVICIOS ESPECIALIZADOS DE SEGURIDAD - USP</div><div class="c2">DESEMBOLSO DE ${esc((D.cj || 'CAJA CHICA').toUpperCase())}</div></div><div class="cn">Nº ${esc(D.n)}</div></div>
-      ${fila('Fecha:', fmt(D.f))}${fila('Cuenta:', D.cu)}${fila('Entregado a:', D.no)}${fila('La suma de:', (D.le ? D.le + ' ' : '') + money(D.m))}${fila('Observaciones:', D.ob || 'N/A')}${fila('Descuento al colaborador:', D.de || 'NO')}
+      ${fila('Fecha:', fmt(D.f))}${D.ds ? fila('Concepto:', D.ds) : ''}${fila('Cuenta:', D.cu)}${fila('Entregado a:', D.no)}${fila('La suma de:', (D.le ? D.le + ' ' : '') + money(D.m))}${fila('Observaciones:', D.ob || 'N/A')}${fila('Descuento al colaborador:', D.de || 'NO')}
       <div class="cf"><div><b>${esc(D.ap)}</b><span>APROBADO</span></div><div><b>${esc(D.re || D.no)}</b><span>RECIBIDO POR${D.ce ? ' · CÉD. ' + esc(D.ce) : ''}</span></div>${firma}</div></div>`; }
 function codigo(){ const tipo = $('tipo').value, num = $('num').value.replace(/\D/g, ''), nom = $('nom').value.replace(/[|\n]/g, ' ').trim(); if(!num || !nom || !T.length) return '';
   return D ? `USPF2|${tipo}|${num}|${nom}|${(+D.m || 0).toFixed(2)}|${codTrazos(T)}` : `USPF1|${tipo}|${num}|${nom}|${codTrazos(T)}`; }
@@ -110,9 +112,16 @@ function listo(){ pintaComp(); const c = codigo(), tipoTxt = $('tipo').selectedO
 ['tipo','num','nom'].forEach(id => $(id).addEventListener('input', listo));
 $('copiar').onclick = async () => { try{ await navigator.clipboard.writeText($('code').textContent); $('msg').textContent = 'Código copiado.'; }catch(e){ $('msg').className = 'msg err'; $('msg').textContent = 'No se pudo copiar: mantenga presionado el código y cópielo.'; } };
 $('f').addEventListener('submit', e => e.preventDefault());
-function desdeHash(){ const hs = location.hash || '', m = hs.match(/^#(a|gsem|gfds)-(\d+)$/), c = hs.match(/^#c([a-z2-7]+)$/);
-  if(c){ try{ D = JSON.parse(b32dec(c[1])); $('tipo').value = D.t; $('num').value = D.n; if(!$('nom').value) $('nom').value = D.o || D.no || ''; ['tipo','num'].forEach(i => $(i).disabled = true); }catch(e){ D = null; } }
+/* enlace corto #z: campos separados por ~ en base64url (UTF-8) */
+function decZ(z){ const b = atob(z.replace(/-/g, '+').replace(/_/g, '/')), u = new TextDecoder().decode(Uint8Array.from(b, ch => ch.charCodeAt(0))), F = u.split('~');
+  const fe = x => x && x.length === 8 ? x.slice(0,4) + '-' + x.slice(4,6) + '-' + x.slice(6) : x;
+  if(F[0] === 'a'){ const mk = +F[6] || 0; return {t:'a', n:F[1], f:fe(F[2]), no:F[3], m:+F[4] || 0, pu:F[5], ti:[['ALMUERZO', mk & 1], ['VOLAO', mk & 2 ? 1 : 0], ['DÍA LIBRE', mk & 4 ? 1 : 0]], ds:F[7], ob:F[8], su:F[9], o:F[10]}; }
+  return {t:F[0] === 'gf' ? 'gfds' : 'gsem', n:F[1], f:fe(F[2]), no:F[3], m:+F[4] || 0, ds:F[5], cu:F[6], ob:F[7], de:F[8] || 'NO', ap:F[9], re:F[10], ce:F[11], cj:F[0] === 'gf' ? 'Caja chica fin de semana' : 'Caja chica'}; }
+function desdeHash(){ const hs = location.hash || '', m = hs.match(/^#(a|gsem|gfds)-(\d+)$/), c = hs.match(/^#c([a-z2-7]+)$/), z = hs.match(/^#z([A-Za-z0-9_-]+)$/);
+  if(z){ try{ D = decZ(z[1]); $('tipo').value = D.t; $('num').value = D.n; if(!$('nom').value) $('nom').value = D.o || D.no || ''; }catch(e){ D = null; } }
+  else if(c){ try{ D = JSON.parse(b32dec(c[1])); $('tipo').value = D.t; $('num').value = D.n; if(!$('nom').value) $('nom').value = D.o || D.no || ''; ['tipo','num'].forEach(i => $(i).disabled = true); }catch(e){ D = null; } }
   else if(m){ $('tipo').value = m[1]; $('num').value = m[2]; }
+  document.querySelector('.row').hidden = !!D; $('sinDatos').hidden = !!D;
   listo(); }
 window.addEventListener('hashchange', desdeHash); desdeHash();
 new ResizeObserver(tam).observe(cv); tam();
