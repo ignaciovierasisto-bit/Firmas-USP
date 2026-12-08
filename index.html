@@ -19,7 +19,7 @@ main{max-width:640px;margin:0 auto;padding-block:16px 32px;padding-left:max(5vw,
 label{display:block;font-size:13px;font-weight:600;color:var(--mut)}
 input,select{width:100%;margin-top:4px;height:46px;font:16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:0 12px}
 input:focus,select:focus{outline:2px solid var(--amb);outline-offset:1px}
-.pad{position:relative;margin-top:10px;border:2px dashed #94A3B8;border-radius:12px;background:#fff;touch-action:none;aspect-ratio:3/1}
+.pad{position:relative;margin-top:10px;border:2px dashed #94A3B8;border-radius:12px;background:#fff;touch-action:none;aspect-ratio:2/1}
 .pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .pad .hint{position:absolute;left:12px;bottom:8px;font-size:13px;color:#94A3B8;pointer-events:none}
 .pad .base{position:absolute;left:8%;right:8%;bottom:28%;border-top:1px solid #CBD5E1;pointer-events:none}
@@ -34,8 +34,8 @@ ol{margin:0;padding-left:20px;color:var(--mut);font-size:14px}
 .comp{background:#fff;color:#0F172A;border:1.5px solid #0E2038;border-radius:8px;padding:14px 16px;font-family:Arial,Helvetica,sans-serif;margin-bottom:14px}
 .ch{display:flex;align-items:center;gap:10px;border-bottom:3px solid #F5A524;padding-bottom:8px;margin-bottom:8px}.ch img{height:48px}.c1{font-size:10px;font-weight:700;letter-spacing:.03em}.c2{font-size:17px;font-weight:800;color:#0E2038;line-height:1.15}
 .cn{margin-left:auto;font-weight:800;font-size:15px;color:#B91C1C;white-space:nowrap}.cl{display:flex;gap:8px;align-items:flex-end;margin:8px 0}.cl span{font-size:11px;font-weight:700;white-space:nowrap}.cl b{flex:1;border-bottom:1px solid #64748B;font-size:14px;padding:0 4px 2px;font-weight:600;color:#1d4ed8;min-height:18px;overflow-wrap:anywhere}
-.cm{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0;font-size:12px;font-weight:700}.cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;margin-top:22px;text-align:center}.cf b{display:block;border-bottom:1px solid #0F172A;min-height:22px;font-size:12.5px;color:#1d4ed8;font-weight:600;position:relative}.cf span{font-size:10px;font-weight:700}
-.cf img{height:40px;display:block;margin:-34px auto 2px}
+.cm{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0;font-size:12px;font-weight:700}.cf{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;margin-top:48px;text-align:center}.cf b{display:block;border-bottom:1px solid #0F172A;min-height:22px;font-size:12.5px;color:#1d4ed8;font-weight:600;position:relative}.cf span{font-size:10px;font-weight:700}
+.cf img{height:46px;display:block;margin:-40px auto 2px}
 </style>
 <header><h1>Firma de comprobante</h1><p>USP · Departamento de Operaciones. Revise el comprobante, firme abajo con el dedo y envíe la firma por WhatsApp.</p></header>
 <main>
@@ -46,11 +46,11 @@ ol{margin:0;padding-left:20px;color:var(--mut);font-size:14px}
       <label>Comprobante<select id="tipo"><option value="a">Almuerzo</option><option value="gsem">Caja chica</option><option value="gfds">Caja chica fin de semana</option></select></label>
       <label>Nº comprobante<input id="num" inputmode="numeric" pattern="[0-9]*" placeholder="Ej.: 125"></label>
     </div>
-    <label style="margin-top:10px">Nombre de quien firma<input id="nom" placeholder="Nombre y apellido"></label>
-    <label style="margin-top:12px">Firma</label>
+    <input type="hidden" id="nom">
+    <label style="margin-top:4px;font-size:15px;color:var(--ink)">Firme aquí abajo con el dedo</label>
     <div class="pad" id="pad"><div class="base"></div><span class="hint" id="hint">Firme aquí con el dedo</span><canvas id="cv"></canvas></div>
     <div class="acts"><button type="button" class="btn" id="borrar">Borrar firma</button><a class="btn wa" id="wa" aria-disabled="true" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
-    <div class="msg" id="msg">Complete el Nº, el nombre y la firma para enviar.</div>
+    <div class="msg" id="msg">Firme en el recuadro para poder enviar.</div>
     <div id="cw" hidden><div class="msg">Si WhatsApp no abre, copie este código y envíelo a la asistente de Operaciones:</div><div class="code" id="code"></div><div class="acts"><button type="button" class="btn" id="copiar">Copiar código</button></div></div>
   </form>
   <div class="card"><b style="font-size:15px">Cómo funciona</b><ol style="margin-top:6px"><li>La asistente le manda este enlace con el Nº del comprobante.</li><li>El vigilante escribe su nombre y firma con el dedo.</li><li>«Enviar por WhatsApp» y elija el chat de Operaciones. La firma entra al comprobante en el panel.</li></ol></div>
@@ -58,7 +58,7 @@ ol{margin:0;padding-left:20px;color:var(--mut);font-size:14px}
 <script>
 {
 /* código de firma USP: trazos → texto corto (para mandarlo por WhatsApp). Formato: USPF1|tipo|num|nombre|datos  (datos: base64url de bytes zigzag-varint) */
-const FIRMA_W = 600, FIRMA_H = 200;
+const FIRMA_W = 600, FIRMA_H = 300;   /* recuadro más alto (2:1); el panel recorta y ajusta la firma al pegarla */
 function rdp(P, eps){ if(P.length < 3) return P; const [a, b] = [P[0], P[P.length - 1]]; let dm = 0, k = 0;
   for(let i = 1; i < P.length - 1; i++){ const p = P[i], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, d = Math.abs(dy * p[0] - dx * p[1] + b[0] * a[1] - b[1] * a[0]) / L; if(d > dm){ dm = d; k = i; } }
   return dm > eps ? rdp(P.slice(0, k + 1), eps).slice(0, -1).concat(rdp(P.slice(k), eps)) : [a, b]; }
@@ -93,7 +93,7 @@ const fmt = d => /^\d{4}-\d\d-\d\d$/.test(d || '') ? d.slice(8, 10) + '/' + d.sl
 function firmaImg(){ if(!T.length) return ''; const c = document.createElement('canvas'); c.width = FIRMA_W; c.height = FIRMA_H; const x = c.getContext('2d'); x.strokeStyle = '#0E2038'; x.lineWidth = 3.2; x.lineCap = 'round'; x.lineJoin = 'round';
   T.forEach(t => { x.beginPath(); t.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); if(t.length === 1) x.lineTo(t[0][0] + .5, t[0][1]); x.stroke(); }); return c.toDataURL('image/png'); }
 function pintaComp(){ const el = document.getElementById('compBox'); if(!D){ el.innerHTML = ''; return; } const fi = firmaImg(), fila = (l, v) => `<div class="cl"><span>${l}</span><b>${esc(v)}</b></div>`;
-  const firma = `<div><b>${fi ? `<img src="${fi}" alt="Firma">` : ''}${esc($('nom').value.trim() || D.o || D.no)}</b><span>${D.t === 'a' ? 'FIRMA OFICIAL' : 'FIRMA DEL COLABORADOR'}</span></div>`;
+  const firma = `<div><b>${fi ? `<img src="${fi}" alt="Firma">` : ''}&nbsp;</b><span>${D.t === 'a' ? 'FIRMA OFICIAL' : 'RECIBIDO POR' + (D.ce ? ' · CÉD. ' + esc(D.ce) : '')}</span></div>`;   /* solo la firma: el nombre ya sale arriba */
   el.innerHTML = D.t === 'a'
     ? `<div class="comp"><div class="ch"><img src="${LOGO}" alt="USP"><div><div class="c1">SERVICIOS ESPECIALIZADOS DE SEGURIDAD - USP</div><div class="c2">ALMUERZOS</div></div><div class="cn">Nº ${esc(D.n)}</div></div>
       ${fila('FECHA:', fmt(D.f))}${fila('NOMBRE:', D.no)}${fila('PUESTO:', D.pu)}${fila('MONTO RD$:', money(D.m).replace('RD$ ', ''))}${D.ds ? fila('DESCRIPCIÓN:', D.ds) : ''}
@@ -101,11 +101,11 @@ function pintaComp(){ const el = document.getElementById('compBox'); if(!D){ el.
       <div class="cf"><div><b>${esc(D.su)}</b><span>SUPERVISOR</span></div>${firma}</div></div>`
     : `<div class="comp"><div class="ch"><img src="${LOGO}" alt="USP"><div><div class="c1">SERVICIOS ESPECIALIZADOS DE SEGURIDAD - USP</div><div class="c2">DESEMBOLSO DE ${esc((D.cj || 'CAJA CHICA').toUpperCase())}</div></div><div class="cn">Nº ${esc(D.n)}</div></div>
       ${fila('Fecha:', fmt(D.f))}${D.ds ? fila('Concepto:', D.ds) : ''}${fila('Cuenta:', D.cu)}${fila('Entregado a:', D.no)}${fila('La suma de:', (D.le ? D.le + ' ' : '') + money(D.m))}${fila('Observaciones:', D.ob || 'N/A')}${fila('Descuento al colaborador:', D.de || 'NO')}
-      <div class="cf"><div><b>${esc(D.ap)}</b><span>APROBADO</span></div><div><b>${esc(D.re || D.no)}</b><span>RECIBIDO POR${D.ce ? ' · CÉD. ' + esc(D.ce) : ''}</span></div>${firma}</div></div>`; }
+      <div class="cf"><div><b>${esc(D.ap)}</b><span>APROBADO</span></div>${firma}</div></div>`; }
 function codigo(){ const tipo = $('tipo').value, num = $('num').value.replace(/\D/g, ''), nom = $('nom').value.replace(/[|\n]/g, ' ').trim(); if(!num || !nom || !T.length) return '';
   return D ? `USPF2|${tipo}|${num}|${nom}|${(+D.m || 0).toFixed(2)}|${codTrazos(T)}` : `USPF1|${tipo}|${num}|${nom}|${codTrazos(T)}`; }
 function listo(){ pintaComp(); const c = codigo(), tipoTxt = $('tipo').selectedOptions[0].text, wa = $('wa');
-  if(!c){ wa.setAttribute('aria-disabled', 'true'); wa.href = '#'; $('cw').hidden = true; $('msg').className = 'msg'; $('msg').textContent = 'Complete el Nº, el nombre y la firma para enviar.'; return; }
+  if(!c){ wa.setAttribute('aria-disabled', 'true'); wa.href = '#'; $('cw').hidden = true; $('msg').className = 'msg'; $('msg').textContent = 'Firme en el recuadro para poder enviar.'; return; }
   const txt = `Firma de comprobante USP · ${tipoTxt} Nº ${$('num').value.replace(/\D/g, '')} · ${$('nom').value.trim()}\n(pegar en el panel: comprobante › ✍ Firmar)\n${c}`;
   wa.href = 'https://wa.me/?text=' + encodeURIComponent(txt); wa.setAttribute('aria-disabled', 'false'); $('code').textContent = c; $('cw').hidden = false;
   $('msg').className = 'msg'; $('msg').textContent = 'Listo: pulse «Enviar por WhatsApp» y elija el chat de Operaciones.'; }
